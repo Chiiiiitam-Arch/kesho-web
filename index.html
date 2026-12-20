@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0b0714" />
+  <title>懸賞生活 × Muse ダッシュボード</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0714;
+      --bg-elev: #140d26;
+      --card: rgba(25, 16, 48, 0.78);
+      --card-border: rgba(168, 85, 247, 0.28);
+      --text: #f5f3ff;
+      --muted: #a79bc9;
+      --accent: #a855f7;
+      --accent-2: #ec4899;
+      --accent-3: #38bdf8;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.28), transparent 45%),
+        radial-gradient(circle at 85% 20%, rgba(236, 72, 153, 0.2), transparent 42%),
+        radial-gradient(circle at 50% 100%, rgba(56, 189, 248, 0.14), transparent 50%),
+        var(--bg);
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top, 16px) 16px calc(env(safe-area-inset-bottom, 24px) + 32px);
+    }
+
+    .wrap { max-width: 960px; margin: 0 auto; }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      letter-spacing: 0.02em;
+      background: linear-gradient(90deg, #fff, #e9d5ff, #f9a8d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .brand p { margin: 2px 0 0; font-size: 0.8rem; color: var(--muted); }
+
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      border: 1px solid var(--card-border);
+      background: rgba(20, 13, 38, 0.85);
+      color: var(--text);
+    }
+
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+
+    button {
+      cursor: pointer;
+      border: 1px solid var(--card-border);
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.32), rgba(236, 72, 153, 0.25));
+      color: var(--text);
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    button.secondary { background: rgba(25, 16, 48, 0.85); font-weight: 500; }
+    button:active { transform: scale(0.98); }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(14px);
+      margin-bottom: 14px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(126, 34, 206, 0.45), rgba(190, 24, 93, 0.32) 60%, rgba(20, 13, 38, 0.92));
+      border-color: rgba(216, 180, 254, 0.4);
+    }
+
+    .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .amount { font-size: clamp(2.2rem, 8vw, 3.2rem); font-weight: 800; margin: 10px 0 4px; letter-spacing: -0.02em; }
+    .hero-sub { font-size: 0.85rem; color: #ede9fe; }
+
+    .progress {
+      margin-top: 14px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    .progress > i {
+      display: block;
+      height: 100%;
+      width: 13%;
+      background: linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2));
+    }
+
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .kpi .label { font-size: 0.75rem; color: var(--muted); }
+    .kpi .val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+    .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+    .chart-head h2 { margin: 0; font-size: 0.98rem; }
+    .tabs { display: flex; gap: 6px; }
+    .tab { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; background: rgba(255, 255, 255, 0.06); border: 1px solid transparent; }
+    .tab.active { border-color: var(--accent); background: rgba(168, 85, 247, 0.25); }
+
+    .roles {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      scroll-snap-type: x mandatory;
+      margin-bottom: 14px;
+    }
+    .role {
+      flex: 0 0 148px;
+      scroll-snap-align: start;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 14px 12px;
+      text-align: center;
+    }
+    .role.active { border-color: var(--accent-2); box-shadow: 0 0 24px rgba(236, 72, 153, 0.25); }
+    .role .icon { font-size: 1.5rem; }
+    .role .name { font-weight: 700; font-size: 0.92rem; margin-top: 4px; }
+    .role .state { font-size: 0.7rem; color: var(--ok); margin-top: 2px; }
+    .role .num { font-size: 1.35rem; font-weight: 800; margin-top: 8px; }
+    .role .desc { font-size: 0.72rem; color: var(--muted); }
+
+    .logs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+    .log { display: flex; gap: 10px; align-items: baseline; font-size: 0.84rem; }
+    .log .time { color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .log .b { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; transform: translateY(-1px); }
+
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+    .items { display: grid; gap: 10px; }
+    .item {
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 14px;
+      padding: 12px;
+      background: rgba(11, 7, 20, 0.55);
+      display: grid;
+      gap: 6px;
+    }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .item-title { font-weight: 700; font-size: 0.95rem; }
+    .status { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--card-border); }
+    .status.当選 { color: var(--ok); border-color: rgba(52, 211, 153, 0.5); }
+    .status.応募済 { color: var(--accent-3); border-color: rgba(56, 189, 248, 0.5); }
+    .meta { font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
+    .memo { font-size: 0.8rem; color: #ddd6fe; white-space: pre-wrap; }
+    .item-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    select, textarea, input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: #100921;
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    select { width: auto; padding: 5px 8px; font-size: 0.78rem; }
+
+    dialog {
+      width: min(560px, 94vw);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      background: #140d26;
+      color: var(--text);
+      padding: 18px;
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+    .field { margin-bottom: 12px; }
+    .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+    a { color: #c4b5fd; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <h1>懸賞生活 × Muse</h1>
+        <p>応募は1日10分だけ ｜ 下調べはぜんぶMuse</p>
+      </div>
+      <div class="controls">
+        <div class="pill"><span class="dot" id="syncDot"></span><span id="syncLabel">接続確認中</span></div>
+        <button type="button" id="openImportBtn">＋ データ取り込み / 追加</button>
+      </div>
+    </div>
+
+    <section class="card hero">
+      <div class="hero-top">
+        <span class="badge" id="dayBadge">DAY 04 / 30</span>
+        <span class="badge" id="phaseBadge">準備フェーズ</span>
+      </div>
+      <div class="amount" id="totalAmount">¥0</div>
+      <div class="hero-sub" id="heroSub">当選 累計0件・応募 累計0件</div>
+      <div class="progress"><i id="dayBar"></i></div>
+    </section>
+
+    <section class="kpis">
+      <div class="kpi"><div class="label">見つけた懸賞</div><div class="val" id="kpiFound">0件</div><div class="sub">30日の累計</div></div>
+      <div class="kpi"><div class="label">応募した数</div><div class="val" id="kpiApplied">0件</div><div class="sub" id="kpiGoal">目標50件まであと50件</div></div>
+      <div class="kpi"><div class="label">当選</div><div class="val" id="kpiWon">0件</div><div class="sub">▲ 届いた</div></div>
+    </section>
+
+    <section class="card">
+      <div class="chart-head">
+        <h2>30日の推移</h2>
+        <div class="tabs">
+          <button type="button" class="tab active" data-metric="won">当選</button>
+          <button type="button" class="tab" data-metric="applied">応募数</button>
+        </div>
+      </div>
+      <canvas id="trendChart" height="140"></canvas>
+    </section>
+
+    <section class="roles" id="rolesRow"></section>
+
+    <section class="card">
+      <div class="chart-head"><h2>LIVEログ</h2></div>
+      <ul class="logs" id="logsList"></ul>
+    </section>
+
+    <section class="card">
+      <div class="chart-head"><h2>懸賞リスト</h2></div>
+      <div class="filters" id="filterRow"></div>
+      <div class="items" id="itemsList"></div>
+    </section>
+  </div>
+
+  <dialog id="importDialog">
+    <form method="dialog" id="importForm">
+      <h3 style="margin:0 0 10px;">Muse出力の一括取り込み / 1件追加</h3>
+      <div class="field">
+        <label>Markdownテーブル（| 発見日 | ... |）または JSON配列を貼り付け</label>
+        <textarea id="bulkInput" rows="6" placeholder="| 2026/12/20 | 未応募 | キャンペーン名 | 企業名 | お米5kg | 3500 | 2026/12/31 | https://example.com | ツール禁止記載なし | コメント案 |"></textarea>
+      </div>
+      <div class="field">
+        <label>または1件だけ手入力（キャンペーン名）</label>
+        <input id="singleName" type="text" placeholder="例：セメダインC米寿記念キャンペーン" />
+      </div>
+      <div class="field">
+        <label>推定金額（円）・締切日・URL（任意）</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input id="singleValue" type="number" placeholder="3500" />
+          <input id="singleDeadline" type="text" placeholder="2026/12/31" />
+        </div>
+        <input id="singleUrl" type="url" placeholder="https://..." style="margin-top:8px;" />
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="closeDialogBtn">キャンセル</button>
+        <button type="submit">保存する</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, updateDoc, deleteDoc,
+      onSnapshot, query, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCDKA6oH1tHzLr1x4CiRhGX2qWDoxPFM5o",
+      authDomain: "kensho-muse-f733d.firebaseapp.com",
+      projectId: "kensho-muse-f733d",
+      storageBucket: "kensho-muse-f733d.firebasestorage.app",
+      messagingSenderId: "626404685872",
+      appId: "1:626404685872:web:b4a2b675957a4e8444d5f5"
+    }; //[span_4](start_span)[span_4](end_span)
+
+    const DEMO_ITEMS = [
+      { id: "d1", foundDate: "2026/12/18", status: "当選", title: "お米5kgプレゼント", company: "サンプル食品", prize: "お米5kg", value: 3500, deadline: "2026/12/25", url: "", memo: "当選通知を確認済み", comment: "" },
+      { id: "d2", foundDate: "2026/12/19", status: "応募済", title: "セメダインC米寿記念キャンペーン", company: "セメダイン", prize: "記念グッズ", value: 1500, deadline: "2027/01/18", url: "", memo: "メルマガ外し・画像認証なし", comment: "" },
+      { id: "d3", foundDate: "2026/12/20", status: "未応募", title: "KEIBA♡CHIKUSAN", company: "地方競馬畜産振興", prize: "和牛1万円相当", value: 10000, deadline: "2027/01/28", url: "", memo: "動画視聴＋アンケート", comment: "応援コメント下書き済み" }
+    ];
+
+    const DEMO_LOGS = [
+      { time: "DAY04 07:00", text: "レシート応募の期限をチェック" },
+      { time: "DAY03 21:00", text: "当選のお知らせが届いた「お米5kg」" },
+      { time: "DAY02 19:40", text: "当選発表の日をカレンダーに登録" },
+      { time: "DAY01 15:00", text: "あなたが今日の応募を10分で完了" }
+    ];
+
+    let state = {
+      items: [...DEMO_ITEMS],
+      logs: [...DEMO_LOGS],
+      filter: "すべて",
+      metric: "won",
+      firestoreReady: false,
+      db: null
+    };
+
+    const syncDot = document.getElementById("syncDot");
+    const syncLabel = document.getElementById("syncLabel");
+
+    function setSyncStatus(ok, text) {
+      syncDot.className = ok ? "dot ok" : "dot";
+      syncLabel.textContent = text;
+    }
+
+    let chart;
+    function renderChart() {
+      const labels = Array.from({ length: 30 }, (_, i) => `D${i + 1}`);
+      const values = labels.map((_, idx) => {
+        const dayNum = idx + 1;
+        if (state.metric === "won") {
+          return dayNum === 3 ? 1 : 0;
+        }
+        return state.items.filter((it) => it.status === "応募済" || it.status === "当選").length * (dayNum === 4 ? 1 : 0);
+      });
+
+      const ctx = document.getElementById("trendChart");
+      if (chart) chart.destroy();
+      chart = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [{
+            label: state.metric === "won" ? "当選件数" : "応募数",
+            data: values,
+            backgroundColor: "rgba(168, 85, 247, 0.65)",
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { ticks: { color: "#a79bc9", maxTicksLimit: 8 }, grid: { display: false } },
+            y: { beginAtZero: true, ticks: { color: "#a79bc9", stepSize: 1 }, grid: { color: "rgba(255,255,255,0.06)" } }
+          }
+        }
+      });
+    }
+
+    function renderRoles() {
+      const found = state.items.length;
+      const checked = state.items.filter((i) => i.memo).length;
+      const drafted = state.items.filter((i) => i.comment).length;
+      const applied = state.items.filter((i) => i.status === "応募済" || i.status === "当選").length;
+
+      const roles = [
+        { icon: "🔎", name: "さがす係", state: "待機", num: found, desc: "件 集めた", active: false },
+        { icon: "🛡️", name: "しらべる係", state: "待機", num: checked, desc: "件 たしかめた", active: false },
+        { icon: "✍️", name: "かく係", state: "待機", num: drafted, desc: "本 下書き", active: false },
+        { icon: "👀", name: "みはる係", state: "DAY10で解放", num: "—", desc: "通知チェック", active: false },
+        { icon: "🙋", name: "あなた", state: "稼働中", num: applied, desc: "件 応募した", active: true }
+      ];
+
+      document.getElementById("rolesRow").innerHTML = roles.map((r) => `
+        <div class="role ${r.active ? "active" : ""}">
+          <div class="icon">${r.icon}</div>
+          <div class="name">${r.name}</div>
+          <div class="state">${r.state}</div>
+          <div class="num">${r.num}</div>
+          <div class="desc">${r.desc}</div>
+        </div>
+      `).join("");
+    }
+
+    function render() {
+      const items = state.items;
+      const wonItems = items.filter((i) => i.status === "当選");
+      const appliedItems = items.filter((i) => i.status === "応募済" || i.status === "当選");
+      const totalYen = wonItems.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+
+      document.getElementById("totalAmount").textContent = `¥${totalYen.toLocaleString("ja-JP")}`;
+      document.getElementById("heroSub").textContent = `当選 累計${wonItems.length}件・応募 累計${appliedItems.length}件`;
+      document.getElementById("kpiFound").textContent = `${items.length}件`;
+      document.getElementById("kpiApplied").textContent = `${appliedItems.length}件`;
+      document.getElementById("kpiGoal").textContent = `目標50件まであと${Math.max(0, 50 - appliedItems.length)}件`;
+      document.getElementById("kpiWon").textContent = `${wonItems.length}件`;
+
+      renderRoles();
+      renderChart();
+
+      document.getElementById("logsList").innerHTML = state.logs.slice(0, 8).map((l) => `
+        <li class="log"><span class="b"></span><span class="time">${l.time}</span><span>${l.text}</span></li>
+      `).join("");
+
+      const filters = ["すべて", "未応募", "応募済", "当選", "対象外"];
+      document.getElementById("filterRow").innerHTML = filters.map((f) => `
+        <button type="button" class="tab ${state.filter === f ? "active" : ""}" data-filter="${f}">${f}</button>
+      `).join("");
+
+      const filtered = state.filter === "すべて" ? items : items.filter((i) => i.status === state.filter);
+      document.getElementById("itemsList").innerHTML = filtered.length ? filtered.map((it) => `
+        <div class="item">
+          <div class="item-top">
+            <span class="item-title">${escapeHtml(it.title || "無題")}</span>
+            <span class="status ${it.status || "未応募"}">${escapeHtml(it.status || "未応募")}</span>
+          </div>
+          <div class="meta">
+            <span>${escapeHtml(it.company || "")}</span>
+            <span>賞品: ${escapeHtml(it.prize || "-")}</span>
+            <span>¥${Number(it.value || 0).toLocaleString("ja-JP")}</span>
+            <span>締切: ${escapeHtml(it.deadline || "-")}</span>
+          </div>
+          ${it.memo ? `<div class="memo">${escapeHtml(it.memo)}</div>` : ""}
+          ${it.comment ? `<div class="memo">下書き: ${escapeHtml(it.comment)}</div>` : ""}
+          <div class="item-actions">
+            <select data-id="${it.id}" class="status-select">
+              ${["未応募", "応募済", "当選", "対象外"].map((s) => `<option value="${s}" ${it.status === s ? "selected" : ""}>${s}</option>`).join("")}
+            </select>
+            ${it.url ? `<a href="${escapeAttr(it.url)}" target="_blank" rel="noopener">応募ページ</a>` : ""}
+            <button type="button" class="secondary del-btn" data-id="${it.id}">削除</button>
+          </div>
+        </div>
+      `).join("") : `<p style="color:var(--muted);font-size:0.85rem;">該当する懸賞はありません。</p>`;
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+    function escapeAttr(s) {
+      return /^https?:\/\//i.test(s) ? escapeHtml(s) : "#";
+    }
+
+    function parseBulk(text) {
+      const trimmed = text.trim();
+      if (!trimmed) return [];
+      if (trimmed.startsWith("[")) {
+        const arr = JSON.parse(trimmed);
+        return arr.map((r, i) => ({
+          id: r.id || `m_${Date.now()}_${i}`,
+          foundDate: r.foundDate || "2026/12/20",
+          status: r.status || "未応募",
+          title: r.title || r.campaign || "懸賞",
+          company: r.company || "",
+          prize: r.prize || "",
+          value: Number(r.value) || 0,
+          deadline: r.deadline || "",
+          url: r.url || "",
+          memo: r.memo || "",
+          comment: r.comment || ""
+        }));
+      }
+      const lines = trimmed.split(/\r?\n/).filter((l) => l.trim().startsWith("|"));
+      const rows = [];
+      for (const line of lines) {
+        const cells = line.split("|").slice(1, -1).map((c) => c.trim());
+        if (!cells.length || cells.every((c) => /^[-:\s]+$/.test(c))) continue;
+        if (cells[0] === "発見日") continue;
+        rows.push({
+          id: `m_${Date.now()}_${rows.length}`,
+          foundDate: cells[0] || "2026/12/20",
+          status: cells[1] || "未応募",
+          title: cells[2] || "懸賞",
+          company: cells[3] || "",
+          prize: cells[4] || "",
+          value: Number(String(cells[5] || "0").replace(/[^\d]/g, "")) || 0,
+          deadline: cells[6] || "",
+          url: cells[7] || "",
+          memo: cells[8] || "",
+          comment: cells[9] || ""
+        });
+      }
+      return rows;
+    }
+
+    async function saveItems(newItems) {
+      if (state.firestoreReady && state.db) {
+        for (const it of newItems) {
+          await setDoc(doc(state.db, "sweepstakes", it.id), it);
+        }
+      } else {
+        state.items = [...newItems, ...state.items];
+        render();
+      }
+    }
+
+    async function addLog(text) {
+      const now = new Date();
+      const time = `${String(now.getMonth() + 1).padStart(2, "0")}/${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      const entry = { time, text, createdAt: Date.now() };
+      if (state.firestoreReady && state.db) {
+        await setDoc(doc(state.db, "logs", String(entry.createdAt)), entry);
+      } else {
+        state.logs = [entry, ...state.logs];
+        render();
+      }
+    }
+
+    const dialog = document.getElementById("importDialog");
+    document.getElementById("openImportBtn").addEventListener("click", () => dialog.showModal());
+    document.getElementById("closeDialogBtn").addEventListener("click", () => dialog.close());
+
+    document.getElementById("importForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const bulk = document.getElementById("bulkInput").value;
+      const singleName = document.getElementById("singleName").value.trim();
+      const singleValue = Number(document.getElementById("singleValue").value) || 0;
+      const singleDeadline = document.getElementById("singleDeadline").value.trim();
+      const singleUrl = document.getElementById("singleUrl").value.trim();
+
+      const parsed = parseBulk(bulk);
+      if (singleName) {
+        parsed.push({
+          id: `m_${Date.now()}`,
+          foundDate: "2026/12/20",
+          status: "未応募",
+          title: singleName,
+          company: "",
+          prize: "",
+          value: singleValue,
+          deadline: singleDeadline,
+          url: singleUrl,
+          memo: "",
+          comment: ""
+        });
+      }
+      if (parsed.length) {
+        await saveItems(parsed);
+        await addLog(`Museから${parsed.length}件を取り込み`);
+      }
+      e.target.reset();
+      dialog.close();
+    });
+
+    document.getElementById("filterRow").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-filter]");
+      if (!btn) return;
+      state.filter = btn.dataset.filter;
+      render();
+    });
+
+    document.querySelectorAll(".tabs .tab[data-metric]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs .tab[data-metric]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.metric = btn.dataset.metric;
+        renderChart();
+      });
+    });
+
+    document.getElementById("itemsList").addEventListener("change", async (e) => {
+      const sel = e.target.closest(".status-select");
+      if (!sel) return;
+      const id = sel.dataset.id;
+      const status = sel.value;
+      if (state.firestoreReady && state.db) {
+        await updateDoc(doc(state.db, "sweepstakes", id), { status });
+      } else {
+        const target = state.items.find((i) => i.id === id);
+        if (target) target.status = status;
+        render();
+      }
+    });
+
+    document.getElementById("itemsList").addEventListener("click", async (e) => {
+      const btn = e.target.closest(".del-btn");
+      if (!btn) return;
+      const id = btn.dataset.id;
+      if (state.firestoreReady && state.db) {
+        await deleteDoc(doc(state.db, "sweepstakes", id));
+      } else {
+        state.items = state.items.filter((i) => i.id !== id);
+        render();
+      }
+    });
+
+    try {
+      const app = initializeApp(firebaseConfig);
+      const db = getFirestore(app);
+      state.db = db;
+      state.firestoreReady = true;
+      setSyncStatus(true, "Firebase 同期中");
+
+      onSnapshot(collection(db, "sweepstakes"), (snap) => {
+        const list = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (list.length) state.items = list;
+        render();
+      }, () => setSyncStatus(false, "権限待ち（ルール確認）"));
+
+      onSnapshot(query(collection(db, "logs"), orderBy("createdAt", "desc")), (snap) => {
+        const list = snap.docs.map((d) => d.data());
+        if (list.length) state.logs = list;
+        render();
+      });
+    } catch (err) {
+      setSyncStatus(false, "ローカル表示");
+      render();
+    }
+
+    render();
+  </script>
+</body>
+</html>
