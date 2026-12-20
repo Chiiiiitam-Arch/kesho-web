@@ -178,8 +178,10 @@
     .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
     .chart-head h2 { margin: 0; font-size: 0.98rem; }
     .tabs { display: flex; gap: 6px; }
-    .tab { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; background: rgba(255, 255, 255, 0.06); border: 1px solid transparent; white-space: nowrap; }
+    .tab { padding: 5px 11px; border-radius: 999px; font-size: 0.76rem; background: rgba(255, 255, 255, 0.06); border: 1px solid transparent; white-space: nowrap; }
     .tab.active { border-color: var(--accent); background: rgba(168, 85, 247, 0.25); }
+    .tab.owner-ちひろ.active { border-color: var(--accent-3); background: rgba(56, 189, 248, 0.22); }
+    .tab.owner-りの.active { border-color: var(--accent-2); background: rgba(236, 72, 153, 0.25); }
 
     .roles {
       display: grid;
@@ -207,21 +209,44 @@
     .log .time { color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
     .log .b { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex-shrink: 0; transform: translateY(-1px); }
 
-    .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-    .items { display: grid; gap: 10px; }
+    .search-box {
+      width: 100%;
+      margin-bottom: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--card-border);
+      background: rgba(11, 7, 20, 0.8);
+      color: var(--text);
+      padding: 9px 12px;
+      font-size: 0.86rem;
+    }
+    .search-box::placeholder { color: var(--muted); }
+
+    .filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+    .items { display: grid; gap: 8px; }
     .item {
       border: 1px solid rgba(255, 255, 255, 0.09);
-      border-radius: 14px;
-      padding: 12px;
+      border-radius: 13px;
+      padding: 10px 12px;
       background: rgba(11, 7, 20, 0.55);
       display: grid;
-      gap: 6px;
+      gap: 4px;
     }
     .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
-    .item-title { font-weight: 700; font-size: 0.95rem; }
+    .item-title { font-weight: 700; font-size: 0.9rem; line-height: 1.3; }
+    .badges { display: flex; gap: 4px; align-items: center; flex-shrink: 0; }
+    .owner-badge {
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .owner-badge.ちひろ { color: #7dd3fc; background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.4); }
+    .owner-badge.りの { color: #f9a8d4; background: rgba(236, 72, 153, 0.18); border-color: rgba(236, 72, 153, 0.42); }
     .status {
-      font-size: 0.72rem;
-      padding: 2px 10px;
+      font-size: 0.68rem;
+      padding: 2px 9px;
       border-radius: 999px;
       border: 1px solid var(--card-border);
       white-space: nowrap;
@@ -229,9 +254,10 @@
     }
     .status.当選 { color: var(--ok); border-color: rgba(52, 211, 153, 0.5); }
     .status.応募済 { color: var(--accent-3); border-color: rgba(56, 189, 248, 0.5); }
-    .meta { font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
-    .memo { font-size: 0.8rem; color: #ddd6fe; white-space: pre-wrap; }
-    .item-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .meta { font-size: 0.75rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 8px; }
+    .memo { font-size: 0.76rem; color: #ddd6fe; white-space: pre-wrap; line-height: 1.35; }
+    .item-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+    .item-actions button { padding: 5px 10px; font-size: 0.75rem; border-radius: 9px; }
     select, textarea, input {
       width: 100%;
       border-radius: 12px;
@@ -242,7 +268,10 @@
       font-size: 0.9rem;
       font-family: inherit;
     }
-    select { width: auto; padding: 5px 8px; font-size: 0.78rem; }
+    select { width: auto; padding: 4px 7px; font-size: 0.74rem; }
+
+    .more-wrap { margin-top: 10px; text-align: center; }
+    .more-btn { width: 100%; background: rgba(25, 16, 48, 0.9); font-size: 0.82rem; padding: 9px; }
 
     dialog {
       width: min(560px, 94vw);
@@ -256,7 +285,7 @@
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; }
     .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
-    a { color: #c4b5fd; }
+    a { color: #c4b5fd; font-size: 0.78rem; }
   </style>
 </head>
 <body>
@@ -308,15 +337,28 @@
     </section>
 
     <section class="card">
-      <div class="chart-head"><h2>懸賞リスト</h2></div>
+      <div class="chart-head">
+        <h2>懸賞リスト</h2>
+        <span style="font-size:0.75rem;color:var(--muted);" id="listCount">0件</span>
+      </div>
+      <input type="search" id="searchInput" class="search-box" placeholder="🔍 案件名・企業名・賞品・受付番号で検索..." />
+      <div class="filters" id="ownerFilterRow"></div>
       <div class="filters" id="filterRow"></div>
       <div class="items" id="itemsList"></div>
+      <div class="more-wrap" id="moreWrap"></div>
     </section>
   </div>
 
   <dialog id="importDialog">
     <form method="dialog" id="importForm">
       <h3 style="margin:0 0 10px;">Muse出力の一括取り込み / 1件追加</h3>
+      <div class="field">
+        <label>応募者</label>
+        <select id="importOwner" style="width:100%;padding:9px 12px;font-size:0.9rem;">
+          <option value="ちひろ">ちひろ</option>
+          <option value="りの">りの</option>
+        </select>
+      </div>
       <div class="field">
         <label>Markdownテーブル（| 発見日 | ... |）または JSON配列を貼り付け</label>
         <textarea id="bulkInput" rows="6" placeholder="| 2026/12/20 | 未応募 | キャンペーン名 | 企業名 | お米5kg | 3500 | 2026/12/31 | https://example.com | ツール禁止記載なし | コメント案 |"></textarea>
@@ -348,6 +390,7 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
     const DAILY_GOAL = 50;
+    const PAGE_SIZE = 10;
 
     const firebaseConfig = {
       apiKey: "AIzaSyCDKA6oH1tHzLr1x4CiRhGX2qWDoxPFM5o",
@@ -359,22 +402,23 @@
     };
 
     const DEMO_ITEMS = [
-      { id: "d1", foundDate: "2026/12/18", status: "当選", title: "お米5kgプレゼント", company: "サンプル食品", prize: "お米5kg", value: 3500, deadline: "2026/12/25", url: "", memo: "当選通知を確認済み", comment: "" },
-      { id: "d2", foundDate: "2026/12/19", status: "応募済", title: "セメダインC米寿記念キャンペーン", company: "セメダイン", prize: "記念グッズ", value: 1500, deadline: "2027/01/18", url: "", memo: "メルマガ外し・画像認証なし", comment: "" },
-      { id: "d3", foundDate: "2026/12/20", status: "未応募", title: "KEIBA♡CHIKUSAN", company: "地方競馬畜産振興", prize: "和牛1万円相当", value: 10000, deadline: "2027/01/28", url: "", memo: "動画視聴＋アンケート", comment: "応援コメント下書き済み" }
+      { id: "d1", owner: "ちひろ", foundDate: "2026/12/18", status: "当選", title: "お米5kgプレゼント", company: "サンプル食品", prize: "お米5kg", value: 3500, deadline: "2026/12/25", url: "", memo: "当選通知を確認済み", comment: "" },
+      { id: "d2", owner: "ちひろ", foundDate: "2026/12/19", status: "応募済", title: "セメダインC米寿記念キャンペーン", company: "セメダイン", prize: "記念グッズ", value: 1500, deadline: "2027/01/18", url: "", memo: "メルマガ外し・画像認証なし", comment: "" },
+      { id: "d3", owner: "りの", foundDate: "2026/12/20", status: "応募済", title: "KEIBA♡CHIKUSAN", company: "地方競馬畜産振興", prize: "和牛1万円相当", value: 10000, deadline: "2027/01/28", url: "", memo: "動画視聴＋アンケート", comment: "" }
     ];
 
     const DEMO_LOGS = [
       { time: "DAY20 07:00", text: "レシート応募の期限をチェック" },
-      { time: "DAY19 21:00", text: "当選のお知らせが届いた「お米5kg」" },
-      { time: "DAY18 19:40", text: "当選発表の日をカレンダーに登録" },
-      { time: "DAY17 15:00", text: "あなたが今日の応募を10分で完了" }
+      { time: "DAY19 21:00", text: "当選のお知らせが届いた「お米5kg」" }
     ];
 
     let state = {
       items: [...DEMO_ITEMS],
       logs: [...DEMO_LOGS],
       filter: "すべて",
+      ownerFilter: "全員",
+      search: "",
+      visibleCount: PAGE_SIZE,
       metric: "won",
       firestoreReady: false,
       db: null
@@ -388,14 +432,19 @@
       syncLabel.textContent = text;
     }
 
+    function normalizeOwner(owner) {
+      if (!owner) return "ちひろ";
+      const s = String(owner);
+      if (s.includes("りの") || s.includes("梨乃") || s.includes("リノ") || s.includes("妻") || s.toLowerCase().includes("merlin")) return "りの";
+      return "ちひろ";
+    }
+
     let chart;
     function renderChart() {
       const labels = Array.from({ length: 30 }, (_, i) => `D${i + 1}`);
       const values = labels.map((_, idx) => {
         const dayNum = idx + 1;
-        if (state.metric === "won") {
-          return dayNum === 3 ? 1 : 0;
-        }
+        if (state.metric === "won") return dayNum === 3 ? 1 : 0;
         return state.items.filter((it) => it.status === "応募済" || it.status === "当選").length * (dayNum === 4 ? 1 : 0);
       });
 
@@ -425,8 +474,8 @@
 
     function renderRoles() {
       const found = state.items.length;
-      const checked = state.items.filter((i) => i.memo).length;
-      const drafted = state.items.filter((i) => i.comment).length;
+      const checked = state.items.filter((i) => i.memo && i.memo !== "-").length;
+      const drafted = state.items.filter((i) => i.comment && i.comment !== "-").length;
       const applied = state.items.filter((i) => i.status === "応募済" || i.status === "当選").length;
 
       const roles = [
@@ -477,8 +526,13 @@
       renderRoles();
       renderChart();
 
-      document.getElementById("logsList").innerHTML = state.logs.slice(0, 8).map((l) => `
+      document.getElementById("logsList").innerHTML = state.logs.slice(0, 6).map((l) => `
         <li class="log"><span class="b"></span><span class="time">${l.time}</span><span>${l.text}</span></li>
+      `).join("");
+
+      const owners = ["全員", "ちひろ", "りの"];
+      document.getElementById("ownerFilterRow").innerHTML = owners.map((o) => `
+        <button type="button" class="tab owner-${o} ${state.ownerFilter === o ? "active" : ""}" data-owner="${o}">${o}</button>
       `).join("");
 
       const filters = ["すべて", "未応募", "応募済", "当選", "対象外"];
@@ -486,12 +540,33 @@
         <button type="button" class="tab ${state.filter === f ? "active" : ""}" data-filter="${f}">${f === "応募済" ? "済" : f}</button>
       `).join("");
 
-      const filtered = state.filter === "すべて" ? items : items.filter((i) => i.status === state.filter);
-      document.getElementById("itemsList").innerHTML = filtered.length ? filtered.map((it) => `
+      const q = state.search.trim().toLowerCase();
+      const filtered = items.filter((it) => {
+        const owner = normalizeOwner(it.owner);
+        if (state.ownerFilter !== "全員" && owner !== state.ownerFilter) return false;
+        if (state.filter !== "すべて" && it.status !== state.filter) return false;
+        if (q) {
+          const hay = `${it.title || ""} ${it.company || ""} ${it.prize || ""} ${it.memo || ""} ${it.comment || ""} ${it.deadline || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("listCount").textContent = `${filtered.length}件`;
+      const visible = filtered.slice(0, state.visibleCount);
+
+      document.getElementById("itemsList").innerHTML = visible.length ? visible.map((it) => {
+        const owner = normalizeOwner(it.owner);
+        const showMemo = it.memo && it.memo.trim() !== "-";
+        const showComment = it.comment && it.comment.trim() !== "-";
+        return `
         <div class="item">
           <div class="item-top">
             <span class="item-title">${escapeHtml(it.title || "無題")}</span>
-            <span class="status ${escapeHtml(it.status || "未応募")}">${escapeHtml(formatStatusLabel(it.status))}</span>
+            <div class="badges">
+              <span class="owner-badge ${owner}">${owner}</span>
+              <span class="status ${escapeHtml(it.status || "未応募")}">${escapeHtml(formatStatusLabel(it.status))}</span>
+            </div>
           </div>
           <div class="meta">
             <span>${escapeHtml(it.company || "")}</span>
@@ -499,9 +574,13 @@
             <span>¥${Number(it.value || 0).toLocaleString("ja-JP")}</span>
             <span>締切: ${escapeHtml(it.deadline || "-")}</span>
           </div>
-          ${it.memo ? `<div class="memo">${escapeHtml(it.memo)}</div>` : ""}
-          ${it.comment ? `<div class="memo">下書き: ${escapeHtml(it.comment)}</div>` : ""}
+          ${showMemo ? `<div class="memo">${escapeHtml(it.memo)}</div>` : ""}
+          ${showComment ? `<div class="memo">下書き: ${escapeHtml(it.comment)}</div>` : ""}
           <div class="item-actions">
+            <select data-id="${it.id}" class="owner-select">
+              <option value="ちひろ" ${owner === "ちひろ" ? "selected" : ""}>ちひろ</option>
+              <option value="りの" ${owner === "りの" ? "selected" : ""}>りの</option>
+            </select>
             <select data-id="${it.id}" class="status-select">
               ${["未応募", "応募済", "当選", "対象外"].map((s) => `<option value="${s}" ${it.status === s ? "selected" : ""}>${s === "応募済" ? "済" : s}</option>`).join("")}
             </select>
@@ -509,7 +588,12 @@
             <button type="button" class="secondary del-btn" data-id="${it.id}">削除</button>
           </div>
         </div>
-      `).join("") : `<p style="color:var(--muted);font-size:0.85rem;">該当する懸賞はありません。</p>`;
+      `;}).join("") : `<p style="color:var(--muted);font-size:0.85rem;">該当する懸賞はありません。</p>`;
+
+      const remaining = filtered.length - visible.length;
+      document.getElementById("moreWrap").innerHTML = remaining > 0
+        ? `<button type="button" class="secondary more-btn" id="moreBtn">もっと見る（残り ${remaining}件）</button>`
+        : (filtered.length > PAGE_SIZE ? `<button type="button" class="secondary more-btn" id="lessBtn">折りたたむ</button>` : "");
     }
 
     function escapeHtml(s) {
@@ -519,13 +603,14 @@
       return /^https?:\/\//i.test(s) ? escapeHtml(s) : "#";
     }
 
-    function parseBulk(text) {
+    function parseBulk(text, defaultOwner) {
       const trimmed = text.trim();
       if (!trimmed) return [];
       if (trimmed.startsWith("[")) {
         const arr = JSON.parse(trimmed);
         return arr.map((r, i) => ({
           id: r.id || `m_${Date.now()}_${i}`,
+          owner: normalizeOwner(r.owner || defaultOwner),
           foundDate: r.foundDate || "2026/12/20",
           status: r.status || "未応募",
           title: r.title || r.campaign || "懸賞",
@@ -543,9 +628,10 @@
       for (const line of lines) {
         const cells = line.split("|").slice(1, -1).map((c) => c.trim());
         if (!cells.length || cells.every((c) => /^[-:\s]+$/.test(c))) continue;
-        if (cells[0] === "発見日") continue;
+        if (cells[0] === "発見日" || cells[0] === "応募者") continue;
         rows.push({
           id: `m_${Date.now()}_${rows.length}`,
+          owner: defaultOwner,
           foundDate: cells[0] || "2026/12/20",
           status: cells[1] || "未応募",
           title: cells[2] || "懸賞",
@@ -590,16 +676,18 @@
 
     document.getElementById("importForm").addEventListener("submit", async (e) => {
       e.preventDefault();
+      const owner = document.getElementById("importOwner").value;
       const bulk = document.getElementById("bulkInput").value;
       const singleName = document.getElementById("singleName").value.trim();
       const singleValue = Number(document.getElementById("singleValue").value) || 0;
       const singleDeadline = document.getElementById("singleDeadline").value.trim();
       const singleUrl = document.getElementById("singleUrl").value.trim();
 
-      const parsed = parseBulk(bulk);
+      const parsed = parseBulk(bulk, owner);
       if (singleName) {
         parsed.push({
           id: `m_${Date.now()}`,
+          owner,
           foundDate: "2026/12/20",
           status: "未応募",
           title: singleName,
@@ -614,17 +702,42 @@
       }
       if (parsed.length) {
         await saveItems(parsed);
-        await addLog(`Museから${parsed.length}件を取り込み`);
+        await addLog(`[${owner}] Museから${parsed.length}件を取り込み`);
       }
       e.target.reset();
       dialog.close();
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      state.visibleCount = PAGE_SIZE;
+      render();
+    });
+
+    document.getElementById("ownerFilterRow").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-owner]");
+      if (!btn) return;
+      state.ownerFilter = btn.dataset.owner;
+      state.visibleCount = PAGE_SIZE;
+      render();
     });
 
     document.getElementById("filterRow").addEventListener("click", (e) => {
       const btn = e.target.closest("[data-filter]");
       if (!btn) return;
       state.filter = btn.dataset.filter;
+      state.visibleCount = PAGE_SIZE;
       render();
+    });
+
+    document.getElementById("moreWrap").addEventListener("click", (e) => {
+      if (e.target.id === "moreBtn") {
+        state.visibleCount += PAGE_SIZE;
+        render();
+      } else if (e.target.id === "lessBtn") {
+        state.visibleCount = PAGE_SIZE;
+        render();
+      }
     });
 
     document.querySelectorAll(".tabs .tab[data-metric]").forEach((btn) => {
@@ -637,16 +750,30 @@
     });
 
     document.getElementById("itemsList").addEventListener("change", async (e) => {
-      const sel = e.target.closest(".status-select");
-      if (!sel) return;
-      const id = sel.dataset.id;
-      const status = sel.value;
-      if (state.firestoreReady && state.db) {
-        await updateDoc(doc(state.db, "sweepstakes", id), { status });
-      } else {
-        const target = state.items.find((i) => i.id === id);
-        if (target) target.status = status;
-        render();
+      const statusSel = e.target.closest(".status-select");
+      if (statusSel) {
+        const id = statusSel.dataset.id;
+        const status = statusSel.value;
+        if (state.firestoreReady && state.db) {
+          await updateDoc(doc(state.db, "sweepstakes", id), { status });
+        } else {
+          const target = state.items.find((i) => i.id === id);
+          if (target) target.status = status;
+          render();
+        }
+        return;
+      }
+      const ownerSel = e.target.closest(".owner-select");
+      if (ownerSel) {
+        const id = ownerSel.dataset.id;
+        const owner = ownerSel.value;
+        if (state.firestoreReady && state.db) {
+          await updateDoc(doc(state.db, "sweepstakes", id), { owner });
+        } else {
+          const target = state.items.find((i) => i.id === id);
+          if (target) target.owner = owner;
+          render();
+        }
       }
     });
 
@@ -662,7 +789,7 @@
       }
     });
 
-    // Pull to Refresh (追従表示＋再同期)
+    // Pull to Refresh
     let ptrStartY = 0;
     let ptrPull = 0;
     let ptrRefreshing = false;
