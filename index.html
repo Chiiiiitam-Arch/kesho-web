@@ -38,7 +38,26 @@
         var(--bg);
       min-height: 100dvh;
       padding: env(safe-area-inset-top, 16px) 16px calc(env(safe-area-inset-bottom, 24px) + 32px);
+      overscroll-behavior-y: contain;
     }
+
+    #ptr {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 10px) - 44px);
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(25, 16, 48, 0.94);
+      border: 1px solid var(--card-border);
+      color: var(--text);
+      font-size: 0.78rem;
+      padding: 7px 14px;
+      border-radius: 999px;
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+    }
+    #ptr.show { opacity: 1; transform: translate(-50%, 54px); }
 
     .wrap { max-width: 960px; margin: 0 auto; }
 
@@ -144,11 +163,11 @@
       background: var(--card);
       border: 1px solid var(--card-border);
       border-radius: 16px;
-      padding: 14px;
+      padding: 14px 12px;
     }
-    .kpi .label { font-size: 0.75rem; color: var(--muted); }
-    .kpi .val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
-    .kpi .sub { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .kpi .label { font-size: 0.74rem; color: var(--muted); }
+    .kpi .val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .kpi .sub { font-size: 0.68rem; color: var(--muted); margin-top: 4px; line-height: 1.35; }
 
     .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
     .chart-head h2 { margin: 0; font-size: 0.98rem; }
@@ -238,6 +257,7 @@
   </style>
 </head>
 <body>
+  <div id="ptr">↓ 離して更新</div>
   <div class="wrap">
     <div class="topbar">
       <div class="brand">
@@ -261,8 +281,8 @@
     </section>
 
     <section class="kpis">
-      <div class="kpi"><div class="label">見つけた懸賞</div><div class="val" id="kpiFound">0件</div><div class="sub">30日の累計</div></div>
-      <div class="kpi"><div class="label">応募した数</div><div class="val" id="kpiApplied">0件</div><div class="sub" id="kpiGoal">目標50件まであと50件</div></div>
+      <div class="kpi"><div class="label">見つけた懸賞</div><div class="val" id="kpiFound">0件</div><div class="sub">今月の累計</div></div>
+      <div class="kpi"><div class="label">応募した数</div><div class="val" id="kpiApplied">0件</div><div class="sub" id="kpiGoal">日50 / 累計1,000件</div></div>
       <div class="kpi"><div class="label">当選</div><div class="val" id="kpiWon">0件</div><div class="sub">▲ 届いた</div></div>
     </section>
 
@@ -323,6 +343,8 @@
       getFirestore, collection, doc, setDoc, updateDoc, deleteDoc,
       onSnapshot, query, orderBy
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const DAILY_GOAL = 50;
 
     const firebaseConfig = {
       apiKey: "AIzaSyCDKA6oH1tHzLr1x4CiRhGX2qWDoxPFM5o",
@@ -432,6 +454,8 @@
       const now = new Date();
       const todayDay = now.getDate();
       const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      const cumGoal = DAILY_GOAL * todayDay;
+
       document.getElementById("dayBadge").textContent = `DAY ${String(todayDay).padStart(2, "0")} / ${daysInMonth}`;
       document.getElementById("dayBar").style.width = `${Math.round((todayDay / daysInMonth) * 100)}%`;
 
@@ -444,7 +468,7 @@
       document.getElementById("heroSub").textContent = `当選 累計${wonItems.length}件・応募 累計${appliedItems.length}件`;
       document.getElementById("kpiFound").textContent = `${items.length}件`;
       document.getElementById("kpiApplied").textContent = `${appliedItems.length}件`;
-      document.getElementById("kpiGoal").textContent = `目標50件まであと${Math.max(0, 50 - appliedItems.length)}件`;
+      document.getElementById("kpiGoal").innerHTML = `日${DAILY_GOAL}件 / 累計${cumGoal.toLocaleString("ja-JP")}件<br>あと${Math.max(0, cumGoal - appliedItems.length).toLocaleString("ja-JP")}件`;
       document.getElementById("kpiWon").textContent = `${wonItems.length}件`;
 
       renderRoles();
@@ -633,6 +657,38 @@
         state.items = state.items.filter((i) => i.id !== id);
         render();
       }
+    });
+
+    // Pull to Refresh
+    let ptrStartY = 0;
+    let ptrTriggered = false;
+    const ptrEl = document.getElementById("ptr");
+
+    window.addEventListener("touchstart", (e) => {
+      if (window.scrollY <= 0) {
+        ptrStartY = e.touches[0].clientY;
+        ptrTriggered = false;
+      } else {
+        ptrStartY = 0;
+      }
+    }, { passive: true });
+
+    window.addEventListener("touchmove", (e) => {
+      if (!ptrStartY) return;
+      const diff = e.touches[0].clientY - ptrStartY;
+      if (diff > 65 && window.scrollY <= 0) {
+        ptrEl.classList.add("show");
+        ptrTriggered = true;
+      }
+    }, { passive: true });
+
+    window.addEventListener("touchend", () => {
+      if (ptrTriggered) {
+        ptrEl.textContent = "更新中...";
+        setTimeout(() => location.reload(), 200);
+      }
+      ptrStartY = 0;
+      ptrTriggered = false;
     });
 
     try {
