@@ -114,6 +114,7 @@
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.14);
       border: 1px solid rgba(255, 255, 255, 0.2);
+      white-space: nowrap;
     }
 
     .amount { font-size: clamp(2.2rem, 8vw, 3.2rem); font-weight: 800; margin: 10px 0 4px; letter-spacing: -0.02em; }
@@ -129,7 +130,7 @@
     .progress > i {
       display: block;
       height: 100%;
-      width: 13%;
+      width: 65%;
       background: linear-gradient(90deg, var(--accent-3), var(--accent), var(--accent-2));
     }
 
@@ -152,7 +153,7 @@
     .chart-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
     .chart-head h2 { margin: 0; font-size: 0.98rem; }
     .tabs { display: flex; gap: 6px; }
-    .tab { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; background: rgba(255, 255, 255, 0.06); border: 1px solid transparent; }
+    .tab { padding: 5px 11px; border-radius: 999px; font-size: 0.78rem; background: rgba(255, 255, 255, 0.06); border: 1px solid transparent; white-space: nowrap; }
     .tab.active { border-color: var(--accent); background: rgba(168, 85, 247, 0.25); }
 
     .roles {
@@ -194,9 +195,16 @@
       display: grid;
       gap: 6px;
     }
-    .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
     .item-title { font-weight: 700; font-size: 0.95rem; }
-    .status { font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--card-border); }
+    .status {
+      font-size: 0.72rem;
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--card-border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
     .status.当選 { color: var(--ok); border-color: rgba(52, 211, 153, 0.5); }
     .status.応募済 { color: var(--accent-3); border-color: rgba(56, 189, 248, 0.5); }
     .meta { font-size: 0.78rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
@@ -244,7 +252,7 @@
 
     <section class="card hero">
       <div class="hero-top">
-        <span class="badge" id="dayBadge">DAY 04 / 30</span>
+        <span class="badge" id="dayBadge">DAY 20 / 31</span>
         <span class="badge" id="phaseBadge">準備フェーズ</span>
       </div>
       <div class="amount" id="totalAmount">¥0</div>
@@ -323,7 +331,7 @@
       storageBucket: "kensho-muse-f733d.firebasestorage.app",
       messagingSenderId: "626404685872",
       appId: "1:626404685872:web:b4a2b675957a4e8444d5f5"
-    }; //[span_4](start_span)[span_4](end_span)
+    };
 
     const DEMO_ITEMS = [
       { id: "d1", foundDate: "2026/12/18", status: "当選", title: "お米5kgプレゼント", company: "サンプル食品", prize: "お米5kg", value: 3500, deadline: "2026/12/25", url: "", memo: "当選通知を確認済み", comment: "" },
@@ -332,10 +340,10 @@
     ];
 
     const DEMO_LOGS = [
-      { time: "DAY04 07:00", text: "レシート応募の期限をチェック" },
-      { time: "DAY03 21:00", text: "当選のお知らせが届いた「お米5kg」" },
-      { time: "DAY02 19:40", text: "当選発表の日をカレンダーに登録" },
-      { time: "DAY01 15:00", text: "あなたが今日の応募を10分で完了" }
+      { time: "DAY20 07:00", text: "レシート応募の期限をチェック" },
+      { time: "DAY19 21:00", text: "当選のお知らせが届いた「お米5kg」" },
+      { time: "DAY18 19:40", text: "当選発表の日をカレンダーに登録" },
+      { time: "DAY17 15:00", text: "あなたが今日の応募を10分で完了" }
     ];
 
     let state = {
@@ -415,7 +423,18 @@
       `).join("");
     }
 
+    function formatStatusLabel(status) {
+      const normalized = status || "未応募";
+      return normalized === "応募済" ? "済" : normalized;
+    }
+
     function render() {
+      const now = new Date();
+      const todayDay = now.getDate();
+      const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      document.getElementById("dayBadge").textContent = `DAY ${String(todayDay).padStart(2, "0")} / ${daysInMonth}`;
+      document.getElementById("dayBar").style.width = `${Math.round((todayDay / daysInMonth) * 100)}%`;
+
       const items = state.items;
       const wonItems = items.filter((i) => i.status === "当選");
       const appliedItems = items.filter((i) => i.status === "応募済" || i.status === "当選");
@@ -437,7 +456,7 @@
 
       const filters = ["すべて", "未応募", "応募済", "当選", "対象外"];
       document.getElementById("filterRow").innerHTML = filters.map((f) => `
-        <button type="button" class="tab ${state.filter === f ? "active" : ""}" data-filter="${f}">${f}</button>
+        <button type="button" class="tab ${state.filter === f ? "active" : ""}" data-filter="${f}">${f === "応募済" ? "済" : f}</button>
       `).join("");
 
       const filtered = state.filter === "すべて" ? items : items.filter((i) => i.status === state.filter);
@@ -445,7 +464,7 @@
         <div class="item">
           <div class="item-top">
             <span class="item-title">${escapeHtml(it.title || "無題")}</span>
-            <span class="status ${it.status || "未応募"}">${escapeHtml(it.status || "未応募")}</span>
+            <span class="status ${escapeHtml(it.status || "未応募")}">${escapeHtml(formatStatusLabel(it.status))}</span>
           </div>
           <div class="meta">
             <span>${escapeHtml(it.company || "")}</span>
@@ -457,7 +476,7 @@
           ${it.comment ? `<div class="memo">下書き: ${escapeHtml(it.comment)}</div>` : ""}
           <div class="item-actions">
             <select data-id="${it.id}" class="status-select">
-              ${["未応募", "応募済", "当選", "対象外"].map((s) => `<option value="${s}" ${it.status === s ? "selected" : ""}>${s}</option>`).join("")}
+              ${["未応募", "応募済", "当選", "対象外"].map((s) => `<option value="${s}" ${it.status === s ? "selected" : ""}>${s === "応募済" ? "済" : s}</option>`).join("")}
             </select>
             ${it.url ? `<a href="${escapeAttr(it.url)}" target="_blank" rel="noopener">応募ページ</a>` : ""}
             <button type="button" class="secondary del-btn" data-id="${it.id}">削除</button>
