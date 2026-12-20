@@ -182,28 +182,25 @@
     .tab.active { border-color: var(--accent); background: rgba(168, 85, 247, 0.25); }
 
     .roles {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 6px;
-      scroll-snap-type: x mandatory;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
       margin-bottom: 14px;
     }
     .role {
-      flex: 0 0 104px;
-      scroll-snap-align: start;
+      min-width: 0;
       background: var(--card);
       border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 10px 8px;
+      border-radius: 12px;
+      padding: 8px 4px;
       text-align: center;
     }
-    .role.active { border-color: var(--accent-2); box-shadow: 0 0 16px rgba(236, 72, 153, 0.22); }
-    .role .icon { font-size: 1.15rem; line-height: 1.2; }
-    .role .name { font-weight: 700; font-size: 0.78rem; margin-top: 3px; white-space: nowrap; }
-    .role .state { font-size: 0.62rem; color: var(--ok); margin-top: 1px; white-space: nowrap; }
-    .role .num { font-size: 1.05rem; font-weight: 800; margin-top: 5px; line-height: 1.1; }
-    .role .desc { font-size: 0.63rem; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+    .role.active { border-color: var(--accent-2); box-shadow: 0 0 14px rgba(236, 72, 153, 0.22); }
+    .role .icon { font-size: 0.95rem; line-height: 1.15; }
+    .role .name { font-weight: 700; font-size: 0.64rem; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.03em; }
+    .role .state { font-size: 0.52rem; color: var(--ok); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.04em; }
+    .role .num { font-size: 0.92rem; font-weight: 800; margin-top: 4px; line-height: 1.1; }
+    .role .desc { font-size: 0.54rem; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.03em; }
 
     .logs { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .log { display: flex; gap: 10px; align-items: baseline; font-size: 0.84rem; }
@@ -434,10 +431,10 @@
 
       const roles = [
         { icon: "🔎", name: "さがす係", state: "待機", num: found, desc: "件 集めた", active: false },
-        { icon: "🛡️", name: "しらべる係", state: "待機", num: checked, desc: "件 たしかめた", active: false },
+        { icon: "🛡️", name: "しらべる係", state: "待機", num: checked, desc: "件 確認", active: false },
         { icon: "✍️", name: "かく係", state: "待機", num: drafted, desc: "本 下書き", active: false },
-        { icon: "👀", name: "みはる係", state: "DAY10で解放", num: "—", desc: "通知チェック", active: false },
-        { icon: "🙋", name: "あなた", state: "稼働中", num: applied, desc: "件 応募した", active: true }
+        { icon: "👀", name: "みはる係", state: "監視中", num: "—", desc: "通知監視", active: false },
+        { icon: "🙋", name: "あなた", state: "稼働中", num: applied, desc: "件 応募", active: true }
       ];
 
       document.getElementById("rolesRow").innerHTML = roles.map((r) => `
