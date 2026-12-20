@@ -341,7 +341,7 @@
         <h2>懸賞リスト</h2>
         <span style="font-size:0.75rem;color:var(--muted);" id="listCount">0件</span>
       </div>
-      <input type="search" id="searchInput" class="search-box" placeholder="🔍 案件名・企業名・賞品・受付番号で検索..." />
+      <input type="search" id="searchInput" class="search-box" placeholder="🔍 案件名・企業名・賞品・受付番号・要手作業で検索..." />
       <div class="filters" id="ownerFilterRow"></div>
       <div class="filters" id="filterRow"></div>
       <div class="items" id="itemsList"></div>
@@ -473,16 +473,53 @@
     }
 
     function renderRoles() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const nextWeek = new Date(today);
+      nextWeek.setDate(today.getDate() + 7);
+
+      const isUpcomingWithinWeek = (text) => {
+        if (!text) return false;
+        const matches = String(text).match(/\d{4}[\/\-]\d{1,2}[\/\-]\d{1,2}/g);
+        if (!matches) return false;
+        return matches.some((dStr) => {
+          const dt = new Date(dStr.replace(/-/g, "/"));
+          if (isNaN(dt.getTime())) return false;
+          dt.setHours(0, 0, 0, 0);
+          return dt >= today && dt <= nextWeek;
+        });
+      };
+
+      // 1. さがす係：ルール関係なく見つけた全数
       const found = state.items.length;
-      const checked = state.items.filter((i) => i.memo && i.memo !== "-").length;
-      const drafted = state.items.filter((i) => i.comment && i.comment !== "-").length;
+
+      // 2. しらべる係：ちひろ・りののルール適否を精査済み（memoに記録あり）
+      const checked = state.items.filter((i) => i.memo && i.memo.trim() !== "-").length;
+
+      // 3. かく係：未応募 かつ しらべる係が精査済み（要手作業含む、申し込み済み・対象外は除く）
+      const toWrite = state.items.filter((i) => {
+        const isPending = !i.status || i.status === "未応募";
+        const isChecked = i.memo && i.memo.trim() !== "-";
+        return isPending && isChecked;
+      }).length;
+
+      // 4. みはる係：応募済 かつ 発送以外 かつ メモに直近1週間（今日〜7日後）の発表日がある件数
+      const watching = state.items.filter((i) => {
+        if (i.status !== "応募済") return false;
+        const memo = String(i.memo || "");
+        const isNonShipping = /公式|サイト|メール|通知|Web|発表|抽選/.test(memo) && !/発送をもって/.test(memo);
+        if (!isNonShipping) return false;
+        return isUpcomingWithinWeek(memo);
+      }).length;
+
+      // 5. あなた：申し込み済み（応募済＋当選）の累計
       const applied = state.items.filter((i) => i.status === "応募済" || i.status === "当選").length;
 
       const roles = [
         { icon: "🔎", name: "さがす係", state: "待機", num: found, desc: "件 集めた", active: false },
         { icon: "🛡️", name: "しらべる係", state: "待機", num: checked, desc: "件 確認", active: false },
-        { icon: "✍️", name: "かく係", state: "待機", num: drafted, desc: "本 下書き", active: false },
-        { icon: "👀", name: "みはる係", state: "監視中", num: "—", desc: "通知監視", active: false },
+        { icon: "✍️", name: "かく係", state: "待機", num: toWrite, desc: "件 残り", active: false },
+        { icon: "👀", name: "みはる係", state: "監視中", num: watching, desc: "件 直近発表", active: false },
         { icon: "🙋", name: "あなた", state: "稼働中", num: applied, desc: "件 応募", active: true }
       ];
 
