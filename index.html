@@ -304,7 +304,7 @@
 
     <section class="card hero">
       <div class="hero-top">
-        <span class="badge" id="dayBadge">DAY 20 / 31</span>
+        <span class="badge" id="dayBadge">DAY 21 / 31</span>
         <span class="badge" id="phaseBadge">準備フェーズ</span>
       </div>
       <div class="amount" id="totalAmount">¥0</div>
@@ -361,7 +361,7 @@
       </div>
       <div class="field">
         <label>Markdownテーブル（| 発見日 | ... |）または JSON配列を貼り付け</label>
-        <textarea id="bulkInput" rows="6" placeholder="| 2026/12/20 | 未応募 | キャンペーン名 | 企業名 | お米5kg | 3500 | 2026/12/31 | https://example.com | ツール禁止記載なし | コメント案 |"></textarea>
+        <textarea id="bulkInput" rows="6" placeholder="| 2026/12/21 | 未応募 | キャンペーン名 | 企業名 | お米5kg | 3500 | 2026/12/31 | https://example.com | ツール禁止記載なし | コメント案 |"></textarea>
       </div>
       <div class="field">
         <label>または1件だけ手入力（キャンペーン名）</label>
@@ -404,11 +404,11 @@
     const DEMO_ITEMS = [
       { id: "d1", owner: "ちひろ", foundDate: "2026/12/18", status: "当選", title: "お米5kgプレゼント", company: "サンプル食品", prize: "お米5kg", value: 3500, deadline: "2026/12/25", url: "", memo: "当選通知を確認済み", comment: "" },
       { id: "d2", owner: "ちひろ", foundDate: "2026/12/19", status: "応募済", title: "セメダインC米寿記念キャンペーン", company: "セメダイン", prize: "記念グッズ", value: 1500, deadline: "2027/01/18", url: "", memo: "メルマガ外し・画像認証なし", comment: "" },
-      { id: "d3", owner: "りの", foundDate: "2026/12/20", status: "応募済", title: "KEIBA♡CHIKUSAN", company: "地方競馬畜産振興", prize: "和牛1万円相当", value: 10000, deadline: "2027/01/28", url: "", memo: "動画視聴＋アンケート", comment: "" }
+      { id: "d3", owner: "りの", foundDate: "2026/12/21", status: "応募済", title: "KEIBA♡CHIKUSAN", company: "地方競馬畜産振興", prize: "和牛1万円相当", value: 10000, deadline: "2027/01/28", url: "", memo: "動画視聴＋アンケート", comment: "" }
     ];
 
     const DEMO_LOGS = [
-      { time: "DAY20 07:00", text: "レシート応募の期限をチェック" },
+      { time: "DAY21 07:00", text: "レシート応募の期限をチェック" },
       { time: "DAY19 21:00", text: "当選のお知らせが届いた「お米5kg」" }
     ];
 
@@ -442,10 +442,21 @@
     let chart;
     function renderChart() {
       const labels = Array.from({ length: 30 }, (_, i) => `D${i + 1}`);
-      const values = labels.map((_, idx) => {
-        const dayNum = idx + 1;
-        if (state.metric === "won") return dayNum === 3 ? 1 : 0;
-        return state.items.filter((it) => it.status === "応募済" || it.status === "当選").length * (dayNum === 4 ? 1 : 0);
+      const values = Array(30).fill(0);
+
+      state.items.forEach((it) => {
+        const isTarget = state.metric === "won"
+          ? it.status === "当選"
+          : (it.status === "応募済" || it.status === "当選");
+        if (!isTarget) return;
+
+        const match = String(it.foundDate || "").match(/\d{4}[\/\-]\d{1,2}[\/\-](\d{1,2})/);
+        if (match) {
+          const dayNum = parseInt(match[1], 10);
+          if (dayNum >= 1 && dayNum <= 30) {
+            values[dayNum - 1] += 1;
+          }
+        }
       });
 
       const ctx = document.getElementById("trendChart");
@@ -466,7 +477,7 @@
           plugins: { legend: { display: false } },
           scales: {
             x: { ticks: { color: "#a79bc9", maxTicksLimit: 8 }, grid: { display: false } },
-            y: { beginAtZero: true, ticks: { color: "#a79bc9", stepSize: 1 }, grid: { color: "rgba(255,255,255,0.06)" } }
+            y: { beginAtZero: true, ticks: { color: "#a79bc9", precision: 0 }, grid: { color: "rgba(255,255,255,0.06)" } }
           }
         }
       });
@@ -490,20 +501,13 @@
         });
       };
 
-      // 1. さがす係：ルール関係なく見つけた全数
       const found = state.items.length;
-
-      // 2. しらべる係：ちひろ・りののルール適否を精査済み（memoに記録あり）
       const checked = state.items.filter((i) => i.memo && i.memo.trim() !== "-").length;
-
-      // 3. かく係：未応募 かつ しらべる係が精査済み（要手作業含む、申し込み済み・対象外は除く）
       const toWrite = state.items.filter((i) => {
         const isPending = !i.status || i.status === "未応募";
         const isChecked = i.memo && i.memo.trim() !== "-";
         return isPending && isChecked;
       }).length;
-
-      // 4. みはる係：応募済 かつ 発送以外 かつ メモに直近1週間（今日〜7日後）の発表日がある件数
       const watching = state.items.filter((i) => {
         if (i.status !== "応募済") return false;
         const memo = String(i.memo || "");
@@ -511,8 +515,6 @@
         if (!isNonShipping) return false;
         return isUpcomingWithinWeek(memo);
       }).length;
-
-      // 5. あなた：申し込み済み（応募済＋当選）の累計
       const applied = state.items.filter((i) => i.status === "応募済" || i.status === "当選").length;
 
       const roles = [
@@ -552,6 +554,17 @@
       const wonItems = items.filter((i) => i.status === "当選");
       const appliedItems = items.filter((i) => i.status === "応募済" || i.status === "当選");
       const totalYen = wonItems.reduce((sum, i) => sum + (Number(i.value) || 0), 0);
+
+      const phaseEl = document.getElementById("phaseBadge");
+      if (wonItems.length > 0 && totalYen >= 30000) {
+        phaseEl.textContent = "爆益フェーズ";
+      } else if (wonItems.length > 0) {
+        phaseEl.textContent = "収穫フェーズ";
+      } else if (appliedItems.length > 0) {
+        phaseEl.textContent = "種まきフェーズ";
+      } else {
+        phaseEl.textContent = "準備フェーズ";
+      }
 
       document.getElementById("totalAmount").textContent = `¥${totalYen.toLocaleString("ja-JP")}`;
       document.getElementById("heroSub").textContent = `当選 累計${wonItems.length}件・応募 累計${appliedItems.length}件`;
@@ -648,7 +661,7 @@
         return arr.map((r, i) => ({
           id: r.id || `m_${Date.now()}_${i}`,
           owner: normalizeOwner(r.owner || defaultOwner),
-          foundDate: r.foundDate || "2026/12/20",
+          foundDate: r.foundDate || "2026/12/21",
           status: r.status || "未応募",
           title: r.title || r.campaign || "懸賞",
           company: r.company || "",
@@ -669,7 +682,7 @@
         rows.push({
           id: `m_${Date.now()}_${rows.length}`,
           owner: defaultOwner,
-          foundDate: cells[0] || "2026/12/20",
+          foundDate: cells[0] || "2026/12/21",
           status: cells[1] || "未応募",
           title: cells[2] || "懸賞",
           company: cells[3] || "",
@@ -725,7 +738,7 @@
         parsed.push({
           id: `m_${Date.now()}`,
           owner,
-          foundDate: "2026/12/20",
+          foundDate: "2026/12/21",
           status: "未応募",
           title: singleName,
           company: "",
